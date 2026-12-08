@@ -277,3 +277,7 @@
 !.githooks/
 !.githooks/pre-commit
 !.githooks/pre-push
+!user/
+!user/.config/
+!user/.config/shell/
+!user/.config/shell/capture.sh
