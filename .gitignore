@@ -290,3 +290,4 @@
 !n8n/scripts/prepare-tensor-workflow.py
 !n8n/workflows/
 !n8n/workflows/github-notifications-graph.json
+!n8n/workflows/checkmk-alerts-graph.json

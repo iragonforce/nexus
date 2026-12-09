@@ -1,0 +1,108 @@
+{
+  "schema": "tensor-notification-workflow-manifest/v1",
+  "note": "Sanitized structural snapshot based on verified 2026-12-08 n8n API update. Not an importable workflow. Original node parameters, webhook configuration, Telegram target URL and credential values are intentionally excluded. End-to-end Checkmk desktop delivery not yet independently observed.",
+  "id": "1d7ca803a0da29ea3e069202",
+  "name": "Nexus | Checkmk Alerts (CLI)",
+  "active": true,
+  "observedNodes": 4,
+  "versionId": "8fa75746-a792-4826-962e-6da9d296d163",
+  "nodes": [
+    {
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2
+    },
+    {
+      "name": "Format Alert",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2
+    },
+    {
+      "name": "Send Telegram",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2
+    },
+    {
+      "name": "Send Tensor",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "disabled": false,
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Format Alert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Alert": {
+      "main": [
+        [
+          {
+            "node": "Send Telegram",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Tensor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "tensorNodeParameters": {
+    "method": "POST",
+    "url": "https://tensor.home.arpa/v1/notifications",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "contentType": "json",
+    "specifyBody": "keypair",
+    "bodyParameters": {
+      "parameters": [
+        {
+          "name": "title",
+          "value": "Checkmk"
+        },
+        {
+          "name": "body",
+          "value": "={{ $json.text }}"
+        },
+        {
+          "name": "source",
+          "value": "n8n/checkmk"
+        },
+        {
+          "name": "urgency",
+          "value": "normal"
+        },
+        {
+          "name": "expire_ms",
+          "value": 3000
+        }
+      ]
+    },
+    "options": {}
+  },
+  "credential": {
+    "name": "Tensor Notification API",
+    "type": "httpHeaderAuth",
+    "source": "BWS automation project, TENSOR_NOTIFY_API_TOKEN (encrypted copy in n8n)"
+  },
+  "verification": {
+    "live workflow active": true,
+    "original three nodes unchanged": true,
+    "existing connections preserved": true,
+    "credential attached": true,
+    "Checkmk popup end-to-end delivery": "not yet tested"
+  }
+}
