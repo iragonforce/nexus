@@ -24,3 +24,13 @@ Publish only a sanitized workflow JSON export after reviewing all node parameter
 ## Manual preflight
 
 On Nexus, inspect the live Compose config with `sudo docker compose config --quiet` in `/srv/containers/compose/n8n`. Check that the reviewed override matches the live file before importing changes. The private `/srv/containers/compose/n8n/certs/homelab-root.crt` mount is required; no certificate or secret is included here.
+
+## Candidate Tensor delivery node (prepared, not yet active)
+
+The live workflow ID is `5b0881870f325f980705`, named **GitHub Notifications - Delivery Test**. Both `Prepare Test` and `Deduplicate GitHub Delivery` currently feed Telegram and Photon in parallel. The inspected payload exposes `message`, `text`, and `deliveryId`.
+
+`n8n/scripts/prepare-tensor-workflow.py` makes a **private** copy of the complete workflow with a third `Tensor` HTTP Request node attached to both outputs. It is **disabled** until an n8n Header Auth credential is attached. It does not import, activate, modify the live workflow, or print parameters. The public manifest lists only node types/names, connections, and the new Tensor node's non-secret parameters. Never publish the private workflow without manual secret review and Gitleaks.
+
+The Tensor node sends HTTP POST to `https://tensor.home.arpa/v1/notifications`, mapping the existing formatted `message` (fallback `text`) to `body`, and `deliveryId` to `dedupe_key`. Its Header Auth credential must supply header `Authorization` with value `Bearer <token>`; the token is stored in n8n credentials, not in the workflow or repository. Failures use continue-on-error so the Photon and Telegram branches are independent.
+
+To prepare from the CLI-exported workflow: `python3 n8n/scripts/prepare-tensor-workflow.py --input /path/to/private/export.json --private-output /path/to/private/patched.json --manifest-output /path/to/reviewed/manifest.json`. Keep the private export and patched workflow out of the public Git checkout. Review the resulting manifest before publication. Actual deployment/credential assignment requires a separate live-n8n operation after backup.
