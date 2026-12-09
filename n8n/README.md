@@ -11,9 +11,9 @@ This public `n8n` branch documents the **non-secret** configuration of the live 
 | Manual Trigger → Prepare Test | Telegram, Photon, Tensor |
 | GitHub Webhook → HMAC/signature verification → formatting → delivery deduplication | Telegram, Photon, Tensor |
 
-- The live API update returned an active workflow with **12 nodes** and version `32b50c5b-265d-4284-80ca-65399884b028`.
+- The live API update returned an active workflow with **12 nodes**. A later title-only update was verified active with version `52fd87c5-ddf1-4b3d-a917-9cbb1e46043c`; all connections remained unchanged.
 - All 11 original nodes and their parameters were verified unchanged; the two existing fan-out connections were extended with the Tensor node.
-- Tensor HTTP Request uses `POST https://tensor.home.arpa/v1/notifications`, `source=n8n/github`, message/text body, `deliveryId` as `dedupe_key`, and isolated error handling (`continueRegularOutput`).
+- Tensor HTTP Request uses `POST https://tensor.home.arpa/v1/notifications`, title **`Github`**, `source=n8n/github`, message/text body, `deliveryId` as `dedupe_key`, and isolated error handling (`continueRegularOutput`).
 - Tensor node uses the n8n **Tensor Notification API** credential of type `httpHeaderAuth`. Its header value is an encrypted runtime copy of **BWS** secret `TENSOR_NOTIFY_API_TOKEN` in the `automation` project. **BWS remains the source of truth.** Automatic rotation/synchronization to n8n has **not** been configured; changes to the BWS token must be explicitly propagated.
 - n8n's HTTPS egress to Tensor uses `tensor.home.arpa → 192.168.1.3`; the container trusts the mounted homelab public CA through `NODE_EXTRA_CA_CERTS`. The corresponding non-secret Compose override is stored in `docker/stacks/n8n/compose.override.yaml`.
 - A private rollback copy of the **pre-update** n8n workflow exists on Nexus at `/var/backups/n8n/tensor-notify/github-notify-b8a4774a.json` (mode 0600). It may include sensitive node parameters: keep it private, do not add it to Git.
