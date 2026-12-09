@@ -1,6 +1,6 @@
 {
   "schema": "tensor-notification-workflow-manifest/v1",
-  "note": "Sanitized planned graph, NOT a live workflow export or importable definition. Existing nodes/edges derived from CLI inspection; Tensor edge is staged but not deployed.",
+  "note": "Sanitized graph reflecting the deployed 12-node n8n workflow after the 2026-12-08 update; user-confirmed Tensor desktop notification delivery. Not an importable workflow export. Existing node parameters, secrets and credentials are intentionally omitted.",
   "id": "5b0881870f325f980705",
   "name": "GitHub Notifications - Delivery Test",
   "nodes": [
@@ -51,7 +51,7 @@
     {
       "name": "Tensor",
       "type": "n8n-nodes-base.httpRequest",
-      "disabled": true
+      "disabled": false
     }
   ],
   "connections": {
@@ -208,5 +208,15 @@
       ]
     },
     "options": {}
+  },
+  "deployment": {
+    "status": "active; Tensor node enabled",
+    "verifiedOn": "2026-12-08",
+    "observedNodes": 12,
+    "versionId": "32b50c5b-265d-4284-80ca-65399884b028",
+    "credentialType": "httpHeaderAuth",
+    "credentialName": "Tensor Notification API",
+    "credentialSource": "Bitwarden Secrets Manager automation project: TENSOR_NOTIFY_API_TOKEN",
+    "notice": "BWS is the authoritative source. n8n holds an encrypted credential copy. Automatic BWS-to-n8n rotation/synchronization is not configured."
   }
 }

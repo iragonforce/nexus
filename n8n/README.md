@@ -1,36 +1,36 @@
-# n8n · Nexus
+# n8n notifications · Nexus
 
-This branch tracks reviewed, **non-secret** configuration and workflow exports for n8n on Nexus. The private `iragonforce/ops` repository and live host remain authoritative for deployments. This GitHub repository is public; never commit an API token, private key, n8n credential, complete environment file, or unsanitized workflow export.
+This public `n8n` branch documents the **non-secret** configuration of the live n8n notification workflow on Nexus. The deployed host and its private operations configuration remain authoritative. Never commit live n8n exports, credentials, API keys, webhook secrets, or environment files to this repository.
 
-## Verified integration (2026-12-08)
+## Deployment status (verified 2026-12-08)
 
-- n8n container `n8n` is healthy after a Compose override that maps `tensor.home.arpa` to `192.168.1.3`.
-- `NODE_EXTRA_CA_CERTS` points to the **mounted public** Homelab CA certificate on Nexus. The certificate itself is not committed here.
-- HTTPS POST to `https://tensor.home.arpa/v1/notifications` from the n8n container returns `401` without authorization, proving routing, hostname resolution, valid TLS trust, and the Tensor endpoint are working.
-- The Tensor notification API has accepted a valid remote notification from Nexus, which appeared in SwayNC when Do Not Disturb was off.
+**Working:** The active workflow **GitHub Notifications - Delivery Test** (`5b0881870f325f980705`) has 12 nodes. Tensor was added as a third parallel HTTP notification destination. The user confirmed that notifications appear on the Tensor desktop.
 
-## Existing Photon → Tensor workflow
+| Route | Destinations |
+| --- | --- |
+| Manual Trigger → Prepare Test | Telegram, Photon, Tensor |
+| GitHub Webhook → HMAC/signature verification → formatting → delivery deduplication | Telegram, Photon, Tensor |
 
-**Pending**: The existing n8n GitHub webhook workflow that sends notifications to Photon has not yet been exported or modified for dual delivery. Do not replace it with an invented template. Preserve its existing node IDs, connections, trigger, and Photon branch.
+- The live API update returned an active workflow with **12 nodes** and version `32b50c5b-265d-4284-80ca-65399884b028`.
+- All 11 original nodes and their parameters were verified unchanged; the two existing fan-out connections were extended with the Tensor node.
+- Tensor HTTP Request uses `POST https://tensor.home.arpa/v1/notifications`, `source=n8n/github`, message/text body, `deliveryId` as `dedupe_key`, and isolated error handling (`continueRegularOutput`).
+- Tensor node uses the n8n **Tensor Notification API** credential of type `httpHeaderAuth`. Its header value is an encrypted runtime copy of **BWS** secret `TENSOR_NOTIFY_API_TOKEN` in the `automation` project. **BWS remains the source of truth.** Automatic rotation/synchronization to n8n has **not** been configured; changes to the BWS token must be explicitly propagated.
+- n8n's HTTPS egress to Tensor uses `tensor.home.arpa → 192.168.1.3`; the container trusts the mounted homelab public CA through `NODE_EXTRA_CA_CERTS`. The corresponding non-secret Compose override is stored in `docker/stacks/n8n/compose.override.yaml`.
+- A private rollback copy of the **pre-update** n8n workflow exists on Nexus at `/var/backups/n8n/tensor-notify/github-notify-b8a4774a.json` (mode 0600). It may include sensitive node parameters: keep it private, do not add it to Git.
+- The user confirmed notification delivery on Tensor. The `--published` CLI export comparison suggested previously was **not** independently performed; do not label it verified.
 
-After inspecting the live workflow, add a **parallel** HTTP Request node that POSTs JSON to `https://tensor.home.arpa/v1/notifications`, uses n8n-managed Bearer/Header Auth credentials, sets `source` to `n8n/github`, and uses the GitHub delivery ID as `dedupe_key`. Configure isolated error handling so a Tensor outage does not interrupt Photon.
+## Repository files
 
-Publish only a sanitized workflow JSON export after reviewing all node parameters, headers, URL query strings, credential references, pin data, and other fields for sensitive values. Test active workflow delivery before treating the export as a working snapshot.
+- `n8n/workflows/github-notifications-graph.json` — sanitized snapshot of node **names, types, edges, and non-secret Tensor parameters**. It is **not** an importable n8n workflow and deliberately excludes original node parameters, credential references, pin data, and secrets.
+- `n8n/scripts/prepare-tensor-workflow.py` — historical **offline preparation** helper for adding a *disabled* Tensor node to a private **pre-Tensor** export. **Do not run against the current 12-node live workflow**; it refuses to create a duplicate. It does not deploy changes or attach credentials.
+- `docker/stacks/n8n/compose.override.yaml` — reviewed, non-secret snapshot of Tensor DNS and CA trust additions.
 
-## Files
+## Security / maintenance
 
-- `docker/stacks/n8n/compose.override.yaml`: reviewed, non-secret snapshot of the already deployed Tensor DNS/CA trust override.
+The GitHub webhook signature check and delivery deduplication remain upstream of all notification fan-out branches. n8n's `Tensor Notification API` is an encrypted Header Auth credential associated with the workflow's project; BWS stores the authoritative API token. Never print the credential or run `n8n export:workflow` output into this public Git tree.
 
-## Manual preflight
+After token rotation, update the n8n encrypted runtime credential from BWS and verify the notification endpoint before assuming delivery still works. The rollback file is sensitive; keep permissions restricted. An unused or stale rollback should only be removed with an explicit retention decision.
 
-On Nexus, inspect the live Compose config with `sudo docker compose config --quiet` in `/srv/containers/compose/n8n`. Check that the reviewed override matches the live file before importing changes. The private `/srv/containers/compose/n8n/certs/homelab-root.crt` mount is required; no certificate or secret is included here.
+## Local inspection
 
-## Candidate Tensor delivery node (prepared, not yet active)
-
-The live workflow ID is `5b0881870f325f980705`, named **GitHub Notifications - Delivery Test**. Both `Prepare Test` and `Deduplicate GitHub Delivery` currently feed Telegram and Photon in parallel. The inspected payload exposes `message`, `text`, and `deliveryId`.
-
-`n8n/scripts/prepare-tensor-workflow.py` makes a **private** copy of the complete workflow with a third `Tensor` HTTP Request node attached to both outputs. It is **disabled** until an n8n Header Auth credential is attached. It does not import, activate, modify the live workflow, or print parameters. The public manifest lists only node types/names, connections, and the new Tensor node's non-secret parameters. Never publish the private workflow without manual secret review and Gitleaks.
-
-The Tensor node sends HTTP POST to `https://tensor.home.arpa/v1/notifications`, mapping the existing formatted `message` (fallback `text`) to `body`, and `deliveryId` to `dedupe_key`. Its Header Auth credential must supply header `Authorization` with value `Bearer <token>`; the token is stored in n8n credentials, not in the workflow or repository. Failures use continue-on-error so the Photon and Telegram branches are independent.
-
-To prepare from the CLI-exported workflow: `python3 n8n/scripts/prepare-tensor-workflow.py --input /path/to/private/export.json --private-output /path/to/private/patched.json --manifest-output /path/to/reviewed/manifest.json`. Keep the private export and patched workflow out of the public Git checkout. Review the resulting manifest before publication. Actual deployment/credential assignment requires a separate live-n8n operation after backup.
+On Nexus, inspect the live Compose setup from `/srv/containers/compose/n8n` using `sudo docker compose config --quiet`. Public documentation here does **not** replace the deployed Compose configuration or private source-of-truth files.
