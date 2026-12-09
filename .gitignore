@@ -281,3 +281,8 @@
 !user/.config/
 !user/.config/shell/
 !user/.config/shell/capture.sh
+
+# n8n integration (reviewed configuration only; no credentials)
+!docker/stacks/n8n/compose.override.yaml
+!n8n/
+!n8n/README.md

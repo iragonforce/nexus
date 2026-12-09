@@ -1,0 +1,11 @@
+# Snapshot of the verified n8n-to-Tensor HTTPS integration on Nexus.
+# Local deployment source remains /srv/containers/compose/n8n/compose.override.yaml.
+# Does not contain tokens or CA private keys.
+services:
+  n8n:
+    extra_hosts:
+      - "tensor.home.arpa=192.168.1.3"
+    volumes:
+      - /srv/containers/compose/n8n/certs/homelab-root.crt:/etc/n8n-tensor/homelab-root.crt:ro
+    environment:
+      NODE_EXTRA_CA_CERTS: /etc/n8n-tensor/homelab-root.crt
