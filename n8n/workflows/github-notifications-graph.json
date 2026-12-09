@@ -1,0 +1,212 @@
+{
+  "schema": "tensor-notification-workflow-manifest/v1",
+  "note": "Sanitized planned graph, NOT a live workflow export or importable definition. Existing nodes/edges derived from CLI inspection; Tensor edge is staged but not deployed.",
+  "id": "5b0881870f325f980705",
+  "name": "GitHub Notifications - Delivery Test",
+  "nodes": [
+    {
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger"
+    },
+    {
+      "name": "Prepare Test",
+      "type": "n8n-nodes-base.set"
+    },
+    {
+      "name": "Telegram",
+      "type": "n8n-nodes-base.httpRequest"
+    },
+    {
+      "name": "Photon",
+      "type": "n8n-nodes-base.httpRequest"
+    },
+    {
+      "name": "GitHub Webhook",
+      "type": "n8n-nodes-base.webhook"
+    },
+    {
+      "name": "Calculate GitHub HMAC",
+      "type": "n8n-nodes-base.crypto"
+    },
+    {
+      "name": "Verify GitHub Signature",
+      "type": "n8n-nodes-base.if"
+    },
+    {
+      "name": "Signed Request Accepted",
+      "type": "n8n-nodes-base.respondToWebhook"
+    },
+    {
+      "name": "Reject Invalid Signature",
+      "type": "n8n-nodes-base.respondToWebhook"
+    },
+    {
+      "name": "Format GitHub Event",
+      "type": "n8n-nodes-base.code"
+    },
+    {
+      "name": "Deduplicate GitHub Delivery",
+      "type": "n8n-nodes-base.removeDuplicates"
+    },
+    {
+      "name": "Tensor",
+      "type": "n8n-nodes-base.httpRequest",
+      "disabled": true
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Prepare Test",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Test": {
+      "main": [
+        [
+          {
+            "node": "Telegram",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Photon",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Tensor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GitHub Webhook": {
+      "main": [
+        [
+          {
+            "node": "Calculate GitHub HMAC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate GitHub HMAC": {
+      "main": [
+        [
+          {
+            "node": "Verify GitHub Signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify GitHub Signature": {
+      "main": [
+        [
+          {
+            "node": "Signed Request Accepted",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reject Invalid Signature",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signed Request Accepted": {
+      "main": [
+        [
+          {
+            "node": "Format GitHub Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format GitHub Event": {
+      "main": [
+        [
+          {
+            "node": "Deduplicate GitHub Delivery",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduplicate GitHub Delivery": {
+      "main": [
+        [
+          {
+            "node": "Telegram",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Photon",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Tensor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "tensorNodeParameters": {
+    "method": "POST",
+    "url": "https://tensor.home.arpa/v1/notifications",
+    "authentication": "genericCredentialType",
+    "genericAuthType": "httpHeaderAuth",
+    "sendBody": true,
+    "contentType": "json",
+    "specifyBody": "keypair",
+    "bodyParameters": {
+      "parameters": [
+        {
+          "name": "source",
+          "value": "n8n/github"
+        },
+        {
+          "name": "title",
+          "value": "GitHub notification"
+        },
+        {
+          "name": "body",
+          "value": "={{ $json.message || $json.text || 'GitHub event' }}"
+        },
+        {
+          "name": "dedupe_key",
+          "value": "={{ $json.deliveryId || '' }}"
+        },
+        {
+          "name": "urgency",
+          "value": "normal"
+        },
+        {
+          "name": "expire_ms",
+          "value": 15000
+        }
+      ]
+    },
+    "options": {}
+  }
+}

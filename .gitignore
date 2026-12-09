@@ -286,3 +286,7 @@
 !docker/stacks/n8n/compose.override.yaml
 !n8n/
 !n8n/README.md
+!n8n/scripts/
+!n8n/scripts/prepare-tensor-workflow.py
+!n8n/workflows/
+!n8n/workflows/github-notifications-graph.json
